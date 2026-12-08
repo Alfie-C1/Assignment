@@ -2,6 +2,9 @@ package app;
 import java.util.Scanner;
 import logic.Inventory;
 import model.Asset;
+import model.Laptop;
+import model.MobilePhone;
+import model.Monitor;
 import model.StaffMember;
 import view.InputHelper;
 
@@ -20,7 +23,7 @@ public class Main {
         boolean running = true;
         while (running) {
             printMenu();
-            int choice = input.readIntInRange("Please select an option (1-8):", 1, 8);
+            int choice = input.readIntInRange("Please select an option (1-9):", 1, 9);
 
             switch (choice) {
                 case 1:
@@ -45,6 +48,9 @@ public class Main {
                     returnAsset(input, inventory);
                     break;
                 case 8:
+                    valueReport(input, inventory);
+                    break;
+                case 9:
                     //Only stops if the user confirms with Y
                     running = !input.readYesNo("Are you sure you want to exit?");
                     break;
@@ -64,7 +70,8 @@ public class Main {
         System.out.println("5. View all staff");
         System.out.println("6. Assign an asset to a staff member");
         System.out.println("7. Return an asset");
-        System.out.println("8. Exit");
+        System.out.println("8. Asset value report");
+        System.out.println("9. Exit");
     }
     //Asks for the details and adds the asset to the inventory
     private static void addAsset(InputHelper input, Inventory inventory) {
@@ -76,10 +83,31 @@ public class Main {
             return;
         }
 
+        System.out.println("What type of asset is it?");
+        System.out.println("1. Laptop");
+        System.out.println("2. Monitor");
+        System.out.println("3. Mobile phone");
+        int type = input.readIntInRange("Select a type (1-3):", 1, 3);
+
         String name = input.readText("Enter the asset name (e.g. Dell Latitude 5440):");
         int price = input.readIntInRange("Enter the purchase price in whole pounds:", 0, 100000);
 
-        Asset asset = new Asset(tag, name, price);
+        //The variable is an Asset, but the object is whichever subclass was picked
+        Asset asset = null;
+        switch (type) {
+            case 1:
+                int ram = input.readIntInRange("Enter the RAM in GB:", 1, 256);
+                asset = new Laptop(tag, name, price, ram);
+                break;
+            case 2:
+                int size = input.readIntInRange("Enter the screen size in inches:", 10, 100);
+                asset = new Monitor(tag, name, price, size);
+                break;
+            case 3:
+                String number = input.readText("Enter the phone number:");
+                asset = new MobilePhone(tag, name, price, number);
+                break;
+        }
         inventory.addAsset(asset);
         System.out.println("Asset added: " + asset);
     }
@@ -177,5 +205,23 @@ public class Main {
         } else {
             System.out.println(asset.getAssetTag() + " isn't assigned to anyone.");
         }
+    }
+    //Shows what each asset is worth now and in the future
+    private static void valueReport(InputHelper input, Inventory inventory) {
+        if (inventory.getCount() == 0) {
+            System.out.println("There are no assets to report on.");
+            return;
+        }
+        int years = input.readIntInRange("How many years ahead? (0-10):", 0, 10);
+
+        System.out.println("Value report after " + years + " year(s):");
+        for (int i = 0; i < inventory.getCount(); i++) {
+            Asset asset = inventory.getAssetAt(i);
+            //Same method call, but each type works it out differently
+            System.out.println(asset.getAssetTag() + " (" + asset.getType() + "): £"
+                    + asset.getPurchasePrice() + " -> £" + asset.getValueAfter(years));
+        }
+        System.out.println("Total paid: £" + inventory.getTotalPurchaseValue());
+        System.out.println("Total value after " + years + " year(s): £" + inventory.getTotalValueAfter(years));
     }
 }

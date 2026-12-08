@@ -66,6 +66,22 @@ public class Inventory {
     public StaffMember getStaffAt(int index) {
         return staff.get(index);
     }
+    //Adds up what every asset cost
+    public double getTotalPurchaseValue() {
+        double total = 0;
+        for (Asset asset : assets) {
+            total += asset.getPurchasePrice();
+        }
+        return total;
+    }
+    //Adds up what every asset will be worth after a number of years
+    public double getTotalValueAfter(int years) {
+        double total = 0;
+        for (Asset asset : assets) {
+            total += asset.getValueAfter(years);
+        }
+        return Math.round(total * 100) / 100.0;
+    }
     //Counts how many assets a staff member currently has
     public int countAssetsFor(StaffMember member) {
         int count = 0;
