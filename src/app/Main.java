@@ -2,6 +2,7 @@ package app;
 import java.util.Scanner;
 import logic.Inventory;
 import model.Asset;
+import model.StaffMember;
 import view.InputHelper;
 
 //Starts the program and runs the main menu
@@ -19,7 +20,7 @@ public class Main {
         boolean running = true;
         while (running) {
             printMenu();
-            int choice = input.readIntInRange("Please select an option (1-4):", 1, 4);
+            int choice = input.readIntInRange("Please select an option (1-8):", 1, 8);
 
             switch (choice) {
                 case 1:
@@ -32,6 +33,18 @@ public class Main {
                     searchByTag(input, inventory);
                     break;
                 case 4:
+                    addStaff(input, inventory);
+                    break;
+                case 5:
+                    viewAllStaff(inventory);
+                    break;
+                case 6:
+                    assignAsset(input, inventory);
+                    break;
+                case 7:
+                    returnAsset(input, inventory);
+                    break;
+                case 8:
                     //Only stops if the user confirms with Y
                     running = !input.readYesNo("Are you sure you want to exit?");
                     break;
@@ -47,7 +60,11 @@ public class Main {
         System.out.println("1. Add a new asset");
         System.out.println("2. View all assets");
         System.out.println("3. Search for an asset by tag");
-        System.out.println("4. Exit");
+        System.out.println("4. Add a staff member");
+        System.out.println("5. View all staff");
+        System.out.println("6. Assign an asset to a staff member");
+        System.out.println("7. Return an asset");
+        System.out.println("8. Exit");
     }
     //Asks for the details and adds the asset to the inventory
     private static void addAsset(InputHelper input, Inventory inventory) {
@@ -66,7 +83,7 @@ public class Main {
         inventory.addAsset(asset);
         System.out.println("Asset added: " + asset);
     }
-    //Lists every asset, or a message if there are none
+    //Lists every asset
     private static void viewAllAssets(Inventory inventory) {
         if (inventory.getCount() == 0) {
             System.out.println("There are no assets yet.");
@@ -85,6 +102,80 @@ public class Main {
             System.out.println("No asset found with the tag " + tag.toUpperCase() + ".");
         } else {
             System.out.println("Found: " + asset);
+        }
+    }
+    //Asks for the details and adds a new staff member
+    private static void addStaff(InputHelper input, Inventory inventory) {
+        String staffId = input.readText("Enter the staff ID (e.g. S001):").toUpperCase();
+
+        if (inventory.findStaffById(staffId) != null) {
+            System.out.println("A staff member with the ID " + staffId + " already exists.");
+            return;
+        }
+
+        String name = input.readText("Enter their full name:");
+        String department = input.readText("Enter their department (e.g. Finance):");
+
+        StaffMember member = new StaffMember(staffId, name, department);
+        inventory.addStaff(member);
+        System.out.println("Staff member added: " + member);
+    }
+    //Lists every staff member and how many assets they have
+    private static void viewAllStaff(Inventory inventory) {
+        if (inventory.getStaffCount() == 0) {
+            System.out.println("There are no staff members yet.");
+            return;
+        }
+        System.out.println("All staff (" + inventory.getStaffCount() + "):");
+        for (int i = 0; i < inventory.getStaffCount(); i++) {
+            StaffMember member = inventory.getStaffAt(i);
+            System.out.println((i + 1) + ". " + member + " | Assets: " + inventory.countAssetsFor(member));
+        }
+    }
+    //Gives an available asset to a staff member
+    private static void assignAsset(InputHelper input, Inventory inventory) {
+        //Nothing to do if either list is empty
+        if (inventory.getCount() == 0 || inventory.getStaffCount() == 0) {
+            System.out.println("You need at least one asset and one staff member first.");
+            return;
+        }
+
+        String tag = input.readText("Enter the asset tag:");
+        Asset asset = inventory.findByTag(tag);
+        if (asset == null) {
+            System.out.println("No asset found with the tag " + tag.toUpperCase() + ".");
+            return;
+        }
+        if (!asset.isAvailable()) {
+            System.out.println(asset.getAssetTag() + " is not available (" + asset.getStatus() + ").");
+            return;
+        }
+
+        String staffId = input.readText("Enter the staff ID:");
+        StaffMember member = inventory.findStaffById(staffId);
+        if (member == null) {
+            System.out.println("No staff member found with the ID " + staffId.toUpperCase() + ".");
+            return;
+        }
+
+        asset.assignTo(member);
+        System.out.println(asset.getAssetTag() + " has been assigned to " + member.getName() + ".");
+    }
+    //Takes an asset back from whoever has it
+    private static void returnAsset(InputHelper input, Inventory inventory) {
+        String tag = input.readText("Enter the tag of the asset being returned:");
+        Asset asset = inventory.findByTag(tag);
+        if (asset == null) {
+            System.out.println("No asset found with the tag " + tag.toUpperCase() + ".");
+            return;
+        }
+
+        //Saved before returning
+        StaffMember previousOwner = asset.getAssignedTo();
+        if (asset.returnAsset()) {
+            System.out.println(asset.getAssetTag() + " has been returned by " + previousOwner.getName() + ".");
+        } else {
+            System.out.println(asset.getAssetTag() + " isn't assigned to anyone.");
         }
     }
 }

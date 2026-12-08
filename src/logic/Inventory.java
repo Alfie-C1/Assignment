@@ -1,14 +1,17 @@
 package logic;
 import java.util.ArrayList;
 import model.Asset;
+import model.StaffMember;
 
-//Stores all the assets and handles adding and finding them
+//Stores all the assets and staff
 public class Inventory {
 
     private ArrayList<Asset> assets;
+    private ArrayList<StaffMember> staff;
 
     public Inventory() {
         assets = new ArrayList<Asset>();
+        staff = new ArrayList<StaffMember>();
     }
     //Adds an asset
     public boolean addAsset(Asset asset) {
@@ -38,5 +41,39 @@ public class Inventory {
     //Gets one asset by position
     public Asset getAssetAt(int index) {
         return assets.get(index);
+    }
+    //Adds a staff member
+    public boolean addStaff(StaffMember member) {
+        if (member == null || findStaffById(member.getStaffId()) != null) {
+            return false;
+        }
+        staff.add(member);
+        return true;
+    }
+    //Returns the staff member with this ID
+    public StaffMember findStaffById(String staffId) {
+        String searchId = staffId.trim().toUpperCase();
+        for (StaffMember member : staff) {
+            if (member.getStaffId().equals(searchId)) {
+                return member;
+            }
+        }
+        return null;
+    }
+    public int getStaffCount() {
+        return staff.size();
+    }
+    public StaffMember getStaffAt(int index) {
+        return staff.get(index);
+    }
+    //Counts how many assets a staff member currently has
+    public int countAssetsFor(StaffMember member) {
+        int count = 0;
+        for (Asset asset : assets) {
+            if (asset.getAssignedTo() == member) {
+                count++;
+            }
+        }
+        return count;
     }
 }

@@ -7,6 +7,8 @@ public class Asset {
     private String name;
     private double purchasePrice;
     private String status;
+    //null means nobody has it
+    private StaffMember assignedTo;
 
     //New assets start as "Available"
     public Asset(String assetTag, String name, double purchasePrice) {
@@ -14,6 +16,31 @@ public class Asset {
         this.name = name;
         this.purchasePrice = purchasePrice;
         this.status = "Available";
+        this.assignedTo = null;
+    }
+    //Gives the asset to a staff member, only if it's available
+    public boolean assignTo(StaffMember staff) {
+        if (staff == null || !isAvailable()) {
+            return false;
+        }
+        assignedTo = staff;
+        status = "Assigned";
+        return true;
+    }
+    //Takes the asset back, only if someone has it
+    public boolean returnAsset() {
+        if (assignedTo == null) {
+            return false;
+        }
+        assignedTo = null;
+        status = "Available";
+        return true;
+    }
+    public boolean isAvailable() {
+        return status.equals("Available");
+    }
+    public StaffMember getAssignedTo() {
+        return assignedTo;
     }
     public String getAssetTag() {
         return assetTag;
@@ -38,6 +65,10 @@ public class Asset {
     }
     //Used when an asset is printed
     public String toString() {
-        return assetTag + " | " + name + " | £" + purchasePrice + " | " + status;
+        String text = assetTag + " | " + name + " | £" + purchasePrice + " | " + status;
+        if (assignedTo != null) {
+            text += " to " + assignedTo.getName();
+        }
+        return text;
     }
 }
