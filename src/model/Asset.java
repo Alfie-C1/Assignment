@@ -48,6 +48,32 @@ public abstract class Asset implements Depreciable {
         status = "Available";
         return true;
     }
+    //Faulty items go back to IT
+    public boolean markFaulty() {
+        if (status.equals("Faulty") || status.equals("Retired")) {
+            return false;
+        }
+        assignedTo = null;
+        status = "Faulty";
+        return true;
+    }
+    //Only a faulty asset can be repaired
+    public boolean markRepaired() {
+        if (!status.equals("Faulty")) {
+            return false;
+        }
+        status = "Available";
+        return true;
+    }
+    //Retired is permanent, nothing can change it back
+    public boolean retire() {
+        if (status.equals("Retired")) {
+            return false;
+        }
+        assignedTo = null;
+        status = "Retired";
+        return true;
+    }
     public boolean isAvailable() {
         return status.equals("Available");
     }
@@ -71,9 +97,6 @@ public abstract class Asset implements Depreciable {
     }
     public void setPurchasePrice(double purchasePrice) {
         this.purchasePrice = purchasePrice;
-    }
-    public void setStatus(String status) {
-        this.status = status;
     }
     //Used when an asset is printed
     public String toString() {

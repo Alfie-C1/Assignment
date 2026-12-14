@@ -1,5 +1,6 @@
 package app;
 import java.util.Scanner;
+import logic.AuditLog;
 import logic.Inventory;
 import model.Asset;
 import model.Laptop;
@@ -14,6 +15,7 @@ public class Main {
         Scanner scanner = new Scanner(System.in);
         InputHelper input = new InputHelper(scanner);
         Inventory inventory = new Inventory();
+        AuditLog log = new AuditLog();
 
         System.out.println("=== IT Asset Management System ===");
         String userName = input.readText("Please enter your name:");
@@ -23,11 +25,11 @@ public class Main {
         boolean running = true;
         while (running) {
             printMenu();
-            int choice = input.readIntInRange("Please select an option (1-9):", 1, 9);
+            int choice = input.readIntInRange("Please select an option (1-12):", 1, 12);
 
             switch (choice) {
                 case 1:
-                    addAsset(input, inventory);
+                    addAsset(input, inventory, log);
                     break;
                 case 2:
                     viewAllAssets(inventory);
@@ -36,21 +38,30 @@ public class Main {
                     searchByTag(input, inventory);
                     break;
                 case 4:
-                    addStaff(input, inventory);
+                    addStaff(input, inventory, log);
                     break;
                 case 5:
                     viewAllStaff(inventory);
                     break;
                 case 6:
-                    assignAsset(input, inventory);
+                    assignAsset(input, inventory, log);
                     break;
                 case 7:
-                    returnAsset(input, inventory);
+                    returnAsset(input, inventory, log);
                     break;
                 case 8:
-                    valueReport(input, inventory);
+                    changeStatus(input, inventory, log);
                     break;
                 case 9:
+                    statusSummary(inventory);
+                    break;
+                case 10:
+                    valueReport(input, inventory);
+                    break;
+                case 11:
+                    viewAuditLog(log);
+                    break;
+                case 12:
                     //Only stops if the user confirms with Y
                     running = !input.readYesNo("Are you sure you want to exit?");
                     break;
@@ -70,11 +81,14 @@ public class Main {
         System.out.println("5. View all staff");
         System.out.println("6. Assign an asset to a staff member");
         System.out.println("7. Return an asset");
-        System.out.println("8. Asset value report");
-        System.out.println("9. Exit");
+        System.out.println("8. Mark an asset as faulty, repaired or retired");
+        System.out.println("9. Status summary");
+        System.out.println("10. Asset value report");
+        System.out.println("11. View audit log");
+        System.out.println("12. Exit");
     }
     //Asks for the details and adds the asset to the inventory
-    private static void addAsset(InputHelper input, Inventory inventory) {
+    private static void addAsset(InputHelper input, Inventory inventory, AuditLog log) {
         String tag = input.readText("Enter the asset tag (e.g. LAP001):").toUpperCase();
 
         //Checked straight away so the user doesn't type everything else for nothing
@@ -109,6 +123,7 @@ public class Main {
                 break;
         }
         inventory.addAsset(asset);
+        log.add("Added " + asset.getType() + " " + tag);
         System.out.println("Asset added: " + asset);
     }
     //Lists every asset
@@ -133,7 +148,7 @@ public class Main {
         }
     }
     //Asks for the details and adds a new staff member
-    private static void addStaff(InputHelper input, Inventory inventory) {
+    private static void addStaff(InputHelper input, Inventory inventory, AuditLog log) {
         String staffId = input.readText("Enter the staff ID (e.g. S001):").toUpperCase();
 
         if (inventory.findStaffById(staffId) != null) {
@@ -146,6 +161,7 @@ public class Main {
 
         StaffMember member = new StaffMember(staffId, name, department);
         inventory.addStaff(member);
+        log.add("Added staff member " + staffId + " (" + name + ")");
         System.out.println("Staff member added: " + member);
     }
     //Lists every staff member and how many assets they have
@@ -161,7 +177,7 @@ public class Main {
         }
     }
     //Gives an available asset to a staff member
-    private static void assignAsset(InputHelper input, Inventory inventory) {
+    private static void assignAsset(InputHelper input, Inventory inventory, AuditLog log) {
         //Nothing to do if either list is empty
         if (inventory.getCount() == 0 || inventory.getStaffCount() == 0) {
             System.out.println("You need at least one asset and one staff member first.");
@@ -187,10 +203,11 @@ public class Main {
         }
 
         asset.assignTo(member);
+        log.add("Assigned " + asset.getAssetTag() + " to " + member.getName());
         System.out.println(asset.getAssetTag() + " has been assigned to " + member.getName() + ".");
     }
     //Takes an asset back from whoever has it
-    private static void returnAsset(InputHelper input, Inventory inventory) {
+    private static void returnAsset(InputHelper input, Inventory inventory, AuditLog log) {
         String tag = input.readText("Enter the tag of the asset being returned:");
         Asset asset = inventory.findByTag(tag);
         if (asset == null) {
@@ -201,6 +218,7 @@ public class Main {
         //Saved before returning
         StaffMember previousOwner = asset.getAssignedTo();
         if (asset.returnAsset()) {
+            log.add(previousOwner.getName() + " returned " + asset.getAssetTag());
             System.out.println(asset.getAssetTag() + " has been returned by " + previousOwner.getName() + ".");
         } else {
             System.out.println(asset.getAssetTag() + " isn't assigned to anyone.");
@@ -223,5 +241,77 @@ public class Main {
         }
         System.out.println("Total paid: £" + inventory.getTotalPurchaseValue());
         System.out.println("Total value after " + years + " year(s): £" + inventory.getTotalValueAfter(years));
+    }
+    //Marks an asset as faulty, repaired or retired
+    private static void changeStatus(InputHelper input, Inventory inventory, AuditLog log) {
+        String tag = input.readText("Enter the asset tag:");
+        Asset asset = inventory.findByTag(tag);
+        if (asset == null) {
+            System.out.println("No asset found with the tag " + tag.toUpperCase() + ".");
+            return;
+        }
+        System.out.println("Current: " + asset);
+        System.out.println("1. Mark as faulty");
+        System.out.println("2. Mark as repaired");
+        System.out.println("3. Retire");
+        int option = input.readIntInRange("Select an option (1-3):", 1, 3);
+
+        //Saved first because faulty and retired both clear it
+        StaffMember holder = asset.getAssignedTo();
+        boolean changed = false;
+        String action = "";
+        switch (option) {
+            case 1:
+                changed = asset.markFaulty();
+                action = "marked faulty";
+                break;
+            case 2:
+                changed = asset.markRepaired();
+                action = "marked repaired";
+                break;
+            case 3:
+                //Retiring can't be undone
+                if (!input.readYesNo("Retiring is permanent. Are you sure?")) {
+                    System.out.println("Cancelled.");
+                    return;
+                }
+                changed = asset.retire();
+                action = "retired";
+                break;
+        }
+
+        if (!changed) {
+            System.out.println("That can't be done while " + asset.getAssetTag() + " is " + asset.getStatus() + ".");
+            return;
+        }
+        log.add(asset.getAssetTag() + " " + action);
+        System.out.println(asset.getAssetTag() + " has been " + action + ".");
+        if (holder != null) {
+            System.out.println("It has been taken back from " + holder.getName() + ".");
+        }
+    }
+    //Shows how many assets have each status
+    private static void statusSummary(Inventory inventory) {
+        if (inventory.getCount() == 0) {
+            System.out.println("There are no assets yet.");
+            return;
+        }
+        //Array of statuses so the loop handles them all the same way
+        String[] statuses = {"Available", "Assigned", "Faulty", "Retired"};
+        System.out.println("Status summary (" + inventory.getCount() + " assets):");
+        for (String status : statuses) {
+            System.out.println(status + ": " + inventory.countByStatus(status));
+        }
+    }
+    //Prints every logged action, oldest first
+    private static void viewAuditLog(AuditLog log) {
+        if (log.isEmpty()) {
+            System.out.println("Nothing has been logged yet.");
+            return;
+        }
+        System.out.println("Audit log (" + log.getCount() + " entries):");
+        for (int i = 0; i < log.getCount(); i++) {
+            System.out.println((i + 1) + ". " + log.getEntry(i));
+        }
     }
 }

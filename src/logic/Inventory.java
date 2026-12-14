@@ -82,6 +82,16 @@ public class Inventory {
         }
         return Math.round(total * 100) / 100.0;
     }
+    //Counts how many assets have a given status
+    public int countByStatus(String status) {
+        int count = 0;
+        for (Asset asset : assets) {
+            if (asset.getStatus().equals(status)) {
+                count++;
+            }
+        }
+        return count;
+    }
     //Counts how many assets a staff member currently has
     public int countAssetsFor(StaffMember member) {
         int count = 0;
