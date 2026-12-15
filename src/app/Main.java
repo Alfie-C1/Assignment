@@ -303,7 +303,7 @@ public class Main {
             System.out.println(status + ": " + inventory.countByStatus(status));
         }
     }
-    //Prints every logged action, oldest first
+    //Prints every logged action
     private static void viewAuditLog(AuditLog log) {
         if (log.isEmpty()) {
             System.out.println("Nothing has been logged yet.");
