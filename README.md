@@ -1,5 +1,7 @@
 IT Asset Management System
 
+Github link: https://github.com/Alfie-C1/Assignment
+
 A console program in Java for keeping track of a company's IT equipment (laptops, monitors and mobile phones), who it's been given to, and what it's worth.
 
 What it does
@@ -45,8 +47,6 @@ How the code is organised
 | logic | Inventory, AuditLog | Stores the assets and staff, and the history log |
 | view | InputHelper | Reads and checks all keyboard input |
 | test | SystemTest | Tests for the classes above |
-
-OOP used
 
 - Abstract class and inheritance: Asset is abstract, and Laptop, Monitor and Mobile Phone extend it.
 - Interface: Asset implements Depreciable, which has getDepreciationRate() and getValueAfter().
